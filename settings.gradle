@@ -1,0 +1,6 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+rootProject.name = 'Tab4Themes'
+include ':app'
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }

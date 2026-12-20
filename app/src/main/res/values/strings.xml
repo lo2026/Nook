@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Tab 4 Themes</string>
+    <string name="device">Device Default Light</string>
+    <string name="holo">Holo Light</string>
+    <string name="change">Change theme</string>
+    <string name="show">Show dialog</string>
+    <string name="message">Compare the title, message, buttons and the dimmed window behind this dialog.</string>
+    <string name="hint">Enter sample text</string>
+    <string name="checked">Check box</string>
+    <string name="disabled">Disabled</string>
+    <string name="toggle">Switch</string>
+    <string name="one">First</string>
+    <string name="two">Second</string>
+    <string name="level">Level</string>
+    <string name="list">Select a row</string>
+    <string name="row">Item %1$d</string>
+    <string-array name="options">
+        <item>Option one</item>
+        <item>Option two</item>
+        <item>Option three</item>
+    </string-array>
+</resources>

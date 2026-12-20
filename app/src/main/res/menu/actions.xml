@@ -1,0 +1,4 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/change" android:title="@string/change" android:showAsAction="ifRoom"/>
+    <item android:id="@+id/dialog" android:title="@string/show" android:showAsAction="never"/>
+</menu>
