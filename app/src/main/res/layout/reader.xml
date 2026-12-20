@@ -1,0 +1,25 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:fillViewport="true" android:saveEnabled="false">
+        <FrameLayout android:id="@+id/page" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:id="@+id/prose" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="serif" android:padding="24dp" android:lineSpacingMultiplier="1.2"/>
+            <ImageView android:id="@+id/picture" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:contentDescription="Book page"/>
+        </FrameLayout>
+    </ScrollView>
+    <LinearLayout android:id="@+id/bar" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="6dp" android:layout_gravity="bottom"
+        android:background="?android:attr/colorBackground" android:clickable="true" android:focusable="true">
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:ellipsize="middle" android:singleLine="true" android:textSize="16sp"/>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button android:id="@+id/previous" android:text="Previous" style="@style/ReaderButton"/>
+            <Button android:id="@+id/jump" android:text="Go to" style="@style/ReaderButton"/>
+            <Button android:id="@+id/marks" android:text="Bookmarks" style="@style/ReaderButton"/>
+            <Button android:id="@+id/optionsButton" android:text="Display" style="@style/ReaderButton"/>
+            <Button android:id="@+id/next" android:text="Next" style="@style/ReaderButton"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

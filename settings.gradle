@@ -1,6 +1,6 @@
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
-rootProject.name = 'Tab4Themes'
+rootProject.name = 'PersonalReader'
 include ':app'
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }

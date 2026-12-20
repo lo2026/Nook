@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tab 4 Themes</string>
+    <string name="app_name">Personal Reader</string>
     <string name="device">Device Default Light</string>
     <string name="holo">Holo Light</string>
     <string name="change">Change theme</string>
