@@ -1,13 +1,16 @@
 <resources>
-    <string name="app_name">Personal Reader</string>
+    <string name="app_name">Nook</string>
     <string name="import_book">Import book</string>
-    <string name="about_title">About Personal Reader</string>
+    <string name="about_title">About Nook</string>
     <string name="about_message">Version %1$s\n\nAn original idea by Liam.\nBuilt by ChatGPT.\n\nAn offline reader for books, documents and comics.</string>
-    <string name="theme_title">App theme</string>
-    <string-array name="themes">
-        <item>Device Default Light</item>
-        <item>Device Default Dark</item>
-    </string-array>
+    <string name="theme_light">Light theme</string>
+    <string name="theme_dark">Dark theme</string>
+    <string name="icon_controls">Use icons for reading controls</string>
+    <string name="previous">Previous</string>
+    <string name="go_to">Go to</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="display">Display</string>
+    <string name="next">Next</string>
     <string name="search_books">Find books</string>
     <string name="storage">Storage locations</string>
     <string name="internal">Internal storage</string>
@@ -18,9 +21,9 @@
     <string name="loading">Opening folder…</string>
     <string name="no_files">No supported files here. Try Find books to search subfolders.</string>
     <string name="no_results">No PDF, EPUB, CBZ or CBR files found in readable folders here.</string>
-    <string name="no_access">Cannot read this folder. Check that the storage is connected or choose System file picker in the library menu.</string>
+    <string name="no_access">Cannot read this folder. Check that storage is connected, or go back and choose another folder.</string>
     <string name="truncated">First 2,000 results shown. Search a smaller folder to narrow the list.</string>
     <string name="partial">Some folders could not be read.</string>
     <string name="search_results">Search results</string>
-    <string name="help_text">Choose Import book, then Internal storage or the microSD card. Tap Find books to search the current folder and its subfolders. Select a trusted file to copy it into the library.\n\nLong press a book to edit its display name, manage Favorites or remove the copy. Use Automatic to restore the embedded title or filename. Tap the page to show or hide controls. Scroll vertically to read. Swipe a third of the screen left or right to change pages or EPUB sections. Previous and Next go to the start of the neighboring page or section.</string>
+    <string name="help_text">Choose Import book, then Internal storage or the microSD card. Tap Find books to search the current folder and its subfolders. Select a trusted file to copy it into the library.\n\nLong press a book to edit its display name, manage Favorites or remove the copy. Use Automatic to restore the embedded title or filename. Tap the page to show or hide controls. Scroll vertically to read. Swipe a third of the screen left or right to change pages or EPUB sections. Previous and Next go to the start of the neighboring page or section.\n\nThe screen stays on while reading. Press Back to return to the library. To try icons, open Display and enable Use icons for reading controls. Long press an icon to see its label.</string>
 </resources>

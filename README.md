@@ -1,6 +1,6 @@
-# Personal Reader
+# Nook
 
-An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). The repository name can change independently of the installed application ID `local.tab4.reader`. Version 1.3 keeps the same package as earlier versions. Install with the same signing key to preserve the library.
+An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). Nook 1.4 updates the existing app in place using the original application ID `local.tab4.reader`. Install with the same signing key to preserve the library.
 
 **Prototype for trusted local files.** KitKat and the bundled PDF engine are old. Never open untrusted downloads with this build. Host tests cover archive handling, storage discovery, gestures, text offsets and the reading cache. Sequential PDF turns and EPUB navigation were reported working on the SM-T230NU in 1.2. Test native PDF title extraction, row appearance and memory use on the actual tablet after upgrading.
 
@@ -12,6 +12,14 @@ An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU runnin
 4. Tap a book to resume. Tap anywhere on the reading surface to show or hide the control strip. Scroll vertically within the current section or tall page. Swipe horizontally across at least one-third of the display, left for Next or right for Previous. Short or predominantly vertical gestures do not turn pages. The buttons and swipes both open the start of the adjacent EPUB section or PDF/comic page. Back returns to the library.
 5. **Go to** jumps to a numbered EPUB section or image/PDF page. **Bookmarks** saves a position or opens and deletes saved positions. EPUB anchors use text offsets. Image anchors use a fraction of the vertical scroll range.
 6. **Display** sets paper color, 14–36 sp EPUB type, reading-window brightness, grayscale, fit-to-width and reversed horizontal swipes. The leftmost brightness position follows the system. Night mode inverts PDFs and changes text and surroundings. Comic artwork retains its polarity.
+
+### Screen and controls
+
+Nook uses the framework [FLAG_KEEP_SCREEN_ON](https://developer.android.com/develop/background-work/background-tasks/awake/screen-on) for the foreground reading window. The tablet's inactivity timer resumes when you return to the library or leave the app. The power button still works. If you set the tablet aside, use Back or the power button to save battery.
+
+Text buttons remain the default. To try icons, tap a book page, open **Display → Use icons for reading controls** and choose **OK**. The checkbox is remembered across books. Tap the fourth button (settings) to return to Display and clear the checkbox. Switching only the controls preserves the current page and prepared neighbors.
+
+From left to right the five buttons are Previous, Go to, Bookmarks, Display and Next. Long press any icon for its label. The controls use Android 4.4 public drawables inside native ImageButtons. Bookmarks uses the framework star because API 19 has no public ribbon bookmark drawable. The actual artwork depends on the firmware.
 
 ## Library names
 
@@ -52,9 +60,9 @@ The reader is a normal scrolling Android View hierarchy. There is no frame loop,
 
 ## Theme and storage
 
-**⋮ → App theme** switches between Device Default Light (the default) and Device Default Dark. The native action bar uses the original deep green background (#30594F in light mode and #203D36 in dark mode). Device Default supplies widget styling, menus and dialogs. The choice applies to the library, browser and reader controls. Paper color stays independent. Night paper always uses dark reader controls. **⋮ → About** shows the installed version and credits.
+In the library, **⋮ → Dark theme** switches to Device Default Dark. In dark mode the same menu offers **Light theme**. The current preference survives an upgrade. The native action bar uses the original deep green background (#30594F in light mode and #203D36 in dark mode). Device Default supplies widget styling, menus and dialogs. The choice applies to the library, browser and reader controls. Paper color stays independent. Night paper always uses dark reader controls. **⋮ → About** shows the installed version and credits.
 
-KitKat grants READ_EXTERNAL_STORAGE at installation. This lets the browser list shared internal storage and mounted cards, including folders without a media index. Other apps’ private directories remain inaccessible. No write, network or root permission is requested. Only the selected file is copied, and its original is never modified. If a provider exposes a document outside the browser, try **⋮ → System file picker** or **Other file picker**.
+KitKat grants READ_EXTERNAL_STORAGE at installation. This lets the browser list shared internal storage and mounted cards, including folders without a media index. Other apps’ private directories remain inaccessible. No write, network or root permission is requested. Only the selected file is copied, and its original is never modified. **Import book** always opens the built-in browser. If a file is private to another app, export a copy to a shared folder first.
 
 ## Build
 
@@ -96,6 +104,8 @@ Expect 19 and armeabi-v7a. Disable USB debugging after testing. No private signi
 
 ### Tablet checklist
 
+- Leave a book open past the configured screen timeout. Return to the library and confirm normal dimming resumes. Test manual lock and resume.
+- From dark mode check that the menu offers Light theme, then switch back. Check the image buttons in both modes, their long-press labels and the text fallback.
 - Check original filenames, embedded and missing titles, and a custom rename followed by Automatic. Verify the library and reading controls agree after relaunch.
 - Test a trusted file of each format in airplane mode. Verify both portrait and landscape. Eject the microSD safely after importing.
 - Check that tapping either edge only toggles the controls. Try short, vertical and long horizontal gestures. Use Next and Previous while halfway through a section and check that each opens the next or previous section at the top.

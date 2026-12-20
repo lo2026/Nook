@@ -2,10 +2,8 @@ package local.tab4.themes;
 
 import android.app.*;
 import android.content.*;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
@@ -13,6 +11,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class LibraryActivity extends Activity {
+    private static final int IMPORT_BOOK = 2;
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private final ArrayList<String> ids = new ArrayList<>();
@@ -74,34 +73,16 @@ public final class LibraryActivity extends Activity {
         });
         list.setOnItemLongClickListener((p,v,i,n) -> { manage(ids.get(i)); return true; });
         findViewById(R.id.add).setOnClickListener(v ->
-                startActivityForResult(new Intent(this, BrowserActivity.class), 2));
-    }
-
-    private void pick(String action) {
-        try {
-            startActivityForResult(new Intent(action).setType("*/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true), 1);
-        } catch (ActivityNotFoundException e) {
-            if (Intent.ACTION_OPEN_DOCUMENT.equals(action)) pick(Intent.ACTION_GET_CONTENT);
-            else toast("No file picker found.");
-        }
+                startActivityForResult(new Intent(this, BrowserActivity.class), IMPORT_BOOK));
     }
 
     @Override public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(R.string.theme_title).setOnMenuItemClickListener(item -> {
-            boolean dark = prefs.getBoolean("dark", false);
-            new AlertDialog.Builder(this).setTitle(R.string.theme_title)
-                    .setSingleChoiceItems(R.array.themes, dark ? 1 : 0, (dialog, which) -> {
-                        dialog.dismiss();
-                        if (dark != (which == 1)) {
-                            prefs.edit().putBoolean("dark", which == 1).apply();
-                            recreate();
-                        }
-                    }).setNegativeButton(android.R.string.cancel, null).show();
+        boolean dark = prefs.getBoolean("dark", false);
+        menu.add(dark ? R.string.theme_light : R.string.theme_dark).setOnMenuItemClickListener(item -> {
+            prefs.edit().putBoolean("dark", !dark).apply();
+            recreate();
             return true;
         });
-        menu.add("System file picker").setOnMenuItemClickListener(item -> { pick(Intent.ACTION_OPEN_DOCUMENT); return true; });
-        menu.add("Other file picker").setOnMenuItemClickListener(item -> { pick(Intent.ACTION_GET_CONTENT); return true; });
         menu.add("Help").setOnMenuItemClickListener(item -> {
             new AlertDialog.Builder(this).setTitle("Library").setMessage(R.string.help_text)
                     .setPositiveButton(android.R.string.ok, null).show();
@@ -240,20 +221,14 @@ public final class LibraryActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request,result,intent);
-        if (result != RESULT_OK || intent == null || intent.getData() == null) return;
+        if (request != IMPORT_BOOK || result != RESULT_OK || intent == null || intent.getData() == null) return;
         Uri uri = intent.getData();
+        if (!ContentResolver.SCHEME_FILE.equals(uri.getScheme())) return;
         toast("Copying to library…");
         IO.execute(() -> {
             File copy = null;
             try {
                 String name = uri.getLastPathSegment();
-                if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-                    try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null,null,null)) {
-                        if (c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
-                    }
-                } else if (!ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
-                    throw new IOException("Choose a local file.");
-                }
                 if (!BookFiles.supported(name))
                     throw new IOException("Choose an EPUB, PDF, CBZ or CBR file.");
                 String id = UUID.randomUUID() + name.substring(name.lastIndexOf('.')).toLowerCase(Locale.US);

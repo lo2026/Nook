@@ -3,6 +3,8 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="16dp">
         <Spinner android:id="@+id/paper" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <CheckBox android:id="@+id/iconControls" android:text="@string/icon_controls"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"/>
         <TextView android:text="EPUB text size (14–36 sp)" android:layout_width="match_parent" android:layout_height="wrap_content"/>
         <SeekBar android:id="@+id/font" android:max="22" android:layout_width="match_parent" android:layout_height="48dp"/>
         <TextView android:text="Brightness (leftmost uses system setting)" android:layout_width="match_parent" android:layout_height="wrap_content"/>

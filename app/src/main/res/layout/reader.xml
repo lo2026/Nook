@@ -15,12 +15,7 @@
         android:background="?android:attr/colorBackground" android:clickable="true" android:focusable="true">
         <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:ellipsize="middle" android:singleLine="true" android:textSize="16sp"/>
-        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-            <Button android:id="@+id/previous" android:text="Previous" style="@style/ReaderButton"/>
-            <Button android:id="@+id/jump" android:text="Go to" style="@style/ReaderButton"/>
-            <Button android:id="@+id/marks" android:text="Bookmarks" style="@style/ReaderButton"/>
-            <Button android:id="@+id/optionsButton" android:text="Display" style="@style/ReaderButton"/>
-            <Button android:id="@+id/next" android:text="Next" style="@style/ReaderButton"/>
-        </LinearLayout>
+        <LinearLayout android:id="@+id/readerActions" android:orientation="horizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
     </LinearLayout>
 </FrameLayout>

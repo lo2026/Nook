@@ -150,4 +150,82 @@ public class ReaderInteractionTest {
         assertEquals(4,shelf.getInt(id+".index",0));
         assertTrue(shelf.getStringSet(id+".marks",null).contains("00000004:00000080"));
     }
+
+    private boolean keepsScreenOn(Activity activity) {
+        return (activity.getWindow().getAttributes().flags &
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+    }
+
+    @Test public void darkUpgradeOffersLightAndOnlyInternalBrowser() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        SharedPreferences prefs=app.getSharedPreferences("shelf",0);
+        prefs.edit().putBoolean("dark",true).commit();
+        for (boolean dark : new boolean[]{true,false}) {
+            LibraryActivity library=Robolectric.buildActivity(LibraryActivity.class).setup().get();
+            assertFalse(keepsScreenOn(library));
+            assertEquals("Nook",library.getString(R.string.app_name));
+            Menu menu=new PopupMenu(library,library.findViewById(R.id.add)).getMenu();
+            library.onCreateOptionsMenu(menu);
+            assertEquals(3,menu.size());
+            assertEquals(dark ? "Light theme" : "Dark theme",menu.getItem(0).getTitle());
+            assertEquals("Help",menu.getItem(1).getTitle());
+            assertEquals("About",menu.getItem(2).getTitle());
+            library.findViewById(R.id.add).performClick();
+            Intent launch=Shadows.shadowOf(library).getNextStartedActivity();
+            assertEquals(BrowserActivity.class.getName(),launch.getComponent().getClassName());
+            assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(),0));
+            assertEquals(!dark,prefs.getBoolean("dark",dark));
+        }
+    }
+
+    private void changeIcons(boolean checked) throws Exception {
+        a.findViewById(R.id.optionsButton).performClick();
+        waitForPage();
+        AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        CheckBox option=dialog.findViewById(R.id.iconControls);
+        assertEquals(!checked,option.isChecked());
+        option.performClick();
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        waitForPage();
+    }
+
+    @Test public void readerKeepAwakeAndIconTrial() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        try (ZipOutputStream z=new ZipOutputStream(app.openFileOutput("trial.epub",0))) {
+            entry(z,"META-INF/container.xml","<container><rootfile full-path='book.opf'/></container>");
+            entry(z,"book.opf","<package><manifest><item id='a' href='one.xhtml'/><item id='b' href='two.xhtml'/>"
+                    +"</manifest><spine><itemref idref='a'/><itemref idref='b'/></spine></package>");
+            entry(z,"one.xhtml","<body>First</body>");
+            entry(z,"two.xhtml","<body>Second</body>");
+        }
+        org.robolectric.android.controller.ActivityController<ReaderActivity> controller =
+                Robolectric.buildActivity(ReaderActivity.class,new Intent(app,ReaderActivity.class)
+                        .putExtra("id","trial.epub")).setup();
+        a=controller.get();
+        waitForPage();
+        assertTrue(keepsScreenOn(a));
+        assertTrue(a.findViewById(R.id.next) instanceof Button);
+        changeIcons(true);
+        ViewGroup actions=a.findViewById(R.id.readerActions);
+        String[] labels={"Previous","Go to","Bookmarks","Display","Next"};
+        assertEquals(5,actions.getChildCount());
+        for(int i=0;i<5;i++) {
+            ImageButton button=(ImageButton)actions.getChildAt(i);
+            assertNotNull(button.getDrawable());
+            assertEquals(labels[i],button.getContentDescription());
+            assertTrue(button.performLongClick());
+        }
+        a.findViewById(R.id.next).performClick();
+        waitForPage();
+        TextView status=a.findViewById(R.id.status);
+        assertTrue(status.getText().toString().startsWith("Section 2 of 2"));
+        changeIcons(false);
+        assertTrue(a.findViewById(R.id.next) instanceof Button);
+        assertTrue(status.getText().toString().startsWith("Section 2 of 2"));
+        controller.pause();
+        assertFalse(keepsScreenOn(a));
+        controller.resume();
+        assertTrue(keepsScreenOn(a));
+        controller.pause().stop().destroy();
+    }
 }

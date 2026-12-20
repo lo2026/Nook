@@ -1,6 +1,6 @@
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
-rootProject.name = 'PersonalReader'
+rootProject.name = 'Nook'
 include ':app'
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }

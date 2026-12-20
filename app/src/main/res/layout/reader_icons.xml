@@ -1,0 +1,17 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageButton android:id="@+id/previous" style="@style/ReaderButton"
+        android:contentDescription="@string/previous" android:src="@android:drawable/ic_media_previous"
+        android:scaleType="centerInside" android:layout_height="48dp"/>
+    <ImageButton android:id="@+id/jump" style="@style/ReaderButton"
+        android:contentDescription="@string/go_to" android:src="@android:drawable/ic_menu_directions"
+        android:scaleType="centerInside" android:layout_height="48dp"/>
+    <ImageButton android:id="@+id/marks" style="@style/ReaderButton"
+        android:contentDescription="@string/bookmarks" android:src="@android:drawable/star_big_on"
+        android:scaleType="centerInside" android:layout_height="48dp"/>
+    <ImageButton android:id="@+id/optionsButton" style="@style/ReaderButton"
+        android:contentDescription="@string/display" android:src="@android:drawable/ic_menu_manage"
+        android:scaleType="centerInside" android:layout_height="48dp"/>
+    <ImageButton android:id="@+id/next" style="@style/ReaderButton"
+        android:contentDescription="@string/next" android:src="@android:drawable/ic_media_next"
+        android:scaleType="centerInside" android:layout_height="48dp"/>
+</merge>

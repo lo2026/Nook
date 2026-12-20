@@ -71,14 +71,29 @@ public final class ReaderActivity extends Activity {
         int light=prefs.getInt("light",0);
         params.screenBrightness=light==0 ? -1f : Math.max(.04f,light/100f);
         getWindow().setAttributes(params);
+        bindActions(prefs.getBoolean("iconControls",false));
+        readingPane.setOnClickListener(v -> bar.setVisibility(bar.isShown() ? View.GONE : View.VISIBLE));
+        if (saved!=null && saved.getBoolean("hidden")) bar.setVisibility(View.GONE);
+        surface.post(() -> show(prefs.getInt(id+".index",0),prefs.getInt(id+".offset",0)));
+    }
+
+    private void bindActions(boolean icons) {
+        LinearLayout actions=findViewById(R.id.readerActions);
+        actions.removeAllViews();
+        getLayoutInflater().inflate(icons ? R.layout.reader_icons : R.layout.reader_text,actions,true);
         findViewById(R.id.previous).setOnClickListener(v -> turn(-1));
         findViewById(R.id.next).setOnClickListener(v -> turn(1));
         findViewById(R.id.jump).setOnClickListener(v -> jump());
         findViewById(R.id.marks).setOnClickListener(v -> bookmarks());
         findViewById(R.id.optionsButton).setOnClickListener(v -> display());
-        readingPane.setOnClickListener(v -> bar.setVisibility(bar.isShown() ? View.GONE : View.VISIBLE));
-        if (saved!=null && saved.getBoolean("hidden")) bar.setVisibility(View.GONE);
-        surface.post(() -> show(prefs.getInt(id+".index",0),prefs.getInt(id+".offset",0)));
+        if (icons) {
+            for (int i=0;i<actions.getChildCount();i++) {
+                actions.getChildAt(i).setOnLongClickListener(v -> {
+                    Toast.makeText(this,v.getContentDescription(),Toast.LENGTH_SHORT).show();
+                    return true;
+                });
+            }
+        }
     }
 
     // Observe gestures above the native scrolling view. Toolbar touches always go to its buttons.
@@ -291,16 +306,29 @@ public final class ReaderActivity extends Activity {
         font.setProgress(prefs.getInt("font",20)-14);
         light.setProgress(prefs.getInt("light",0));
         CheckBox gray=form.findViewById(R.id.gray), fit=form.findViewById(R.id.wide), rtl=form.findViewById(R.id.rtl);
+        CheckBox icons=form.findViewById(R.id.iconControls);
+        icons.setChecked(prefs.getBoolean("iconControls",false));
         gray.setChecked(prefs.getBoolean("gray",true));
         fit.setChecked(wide);
         rtl.setChecked(reversed);
         new AlertDialog.Builder(this).setTitle("Reading display").setView(form)
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i) -> {
+                    // Swapping just the toolbar keeps the current page and prepared neighbors intact.
+                    boolean reload = paper.getSelectedItemPosition()!=prefs.getInt("paper",1)
+                            || font.getProgress()+14!=prefs.getInt("font",20)
+                            || light.getProgress()!=prefs.getInt("light",0)
+                            || gray.isChecked()!=prefs.getBoolean("gray",true)
+                            || fit.isChecked()!=wide;
                     save();
-                    prefs.edit().putInt("paper",paper.getSelectedItemPosition()).putInt("font",font.getProgress()+14)
+                    prefs.edit().putBoolean("iconControls",icons.isChecked())
+                            .putInt("paper",paper.getSelectedItemPosition()).putInt("font",font.getProgress()+14)
                             .putInt("light",light.getProgress()).putBoolean("gray",gray.isChecked())
                             .putBoolean("wide",fit.isChecked()).putBoolean("rtl",rtl.isChecked()).apply();
-                    recreate();
+                    if (reload) recreate();
+                    else {
+                        reversed=rtl.isChecked();
+                        bindActions(icons.isChecked());
+                    }
                 }).show();
     }
 
@@ -312,11 +340,13 @@ public final class ReaderActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         active=true;
         prepareNeighbors();
     }
 
     @Override protected void onPause() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         active=false;
         generation++;
         save();
