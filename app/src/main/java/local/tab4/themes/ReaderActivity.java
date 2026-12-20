@@ -26,6 +26,7 @@ public final class ReaderActivity extends Activity {
     private boolean tracking,intercepted;
     private volatile boolean active;
     private volatile int generation;
+    private volatile int memoryEpoch;
     private final ReadingWindow<Pages.Page> window=new ReadingWindow<>(
             Math.min(16L<<20,Runtime.getRuntime().maxMemory()/6));
     private int index, count;
@@ -54,6 +55,8 @@ public final class ReaderActivity extends Activity {
         int white=paper==1 ? 0xfff6efd9 : Color.WHITE;
         ink=paper==2 ? 0xffdddddd : Color.BLACK;
         surface.setBackgroundColor(paper==2 ? 0xff151515 : white);
+        // The opaque reading surface already fills this window.
+        getWindow().setBackgroundDrawable(null);
         scroll.setVisibility(pages.epub ? View.GONE : View.VISIBLE);
         prose.setVisibility(pages.epub ? View.VISIBLE : View.GONE);
         image.setVisibility(pages.epub ? View.GONE : View.VISIBLE);
@@ -162,7 +165,7 @@ public final class ReaderActivity extends Activity {
             image.setLayoutParams(lp);
             image.setImageBitmap(data.bitmap);
         }
-        status.setText(location(index)+" of "+count+"   ·   "+prefs.getString(id,""));
+        status.setText(location(index)+" of "+count+"   ·   "+BookTitles.display(prefs,id));
         surface.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override public void onGlobalLayout() {
                 surface.getViewTreeObserver().removeOnGlobalLayoutListener(this);
@@ -186,7 +189,7 @@ public final class ReaderActivity extends Activity {
 
     private void prepare(int target,int token) {
         if (target<0 || target>=count || window.get(target)!=null) return;
-        int w=surface.getWidth(), h=surface.getHeight();
+        int w=surface.getWidth(), h=surface.getHeight(), epoch=memoryEpoch;
         LibraryActivity.IO.execute(() -> {
             if (disposed || !active || generation!=token || window.get(target)!=null) return;
             Runtime runtime=Runtime.getRuntime();
@@ -194,12 +197,15 @@ public final class ReaderActivity extends Activity {
             if (free < (16L<<20)) return;
             try {
                 Pages.Page data=pages.load(target,w,h,wide);
-                if (!disposed && active) window.offer(target,data);
+                // A completed turn may still need this neighbor. A trim must never refill it.
+                synchronized (window) {
+                    if (!disposed && active && epoch==memoryEpoch) window.offer(target,data);
+                }
             } catch (Exception | LinkageError ignored) {
                 // Report a failure only if the reader actually requests this page.
             } catch (OutOfMemoryError lowMemory) {
                 window.clear();
-                pages.closePdf();
+                closePages();
             }
         });
     }
@@ -317,18 +323,33 @@ public final class ReaderActivity extends Activity {
         super.onPause();
     }
 
+    private void closePages() {
+        try { pages.close(); } catch (IOException ignored) {}
+    }
+
+    private void releasePreparedPages() {
+        generation++;
+        synchronized (window) {
+            memoryEpoch++;
+            window.clear();
+        }
+        // Native Pdfium and archive handles are confined to the same serial worker as load().
+        LibraryActivity.IO.execute(this::closePages);
+    }
+
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level>=TRIM_MEMORY_RUNNING_LOW) {
-            generation++;
-            window.clear();
-            LibraryActivity.IO.execute(pages::closePdf);
-        }
+        if (level>=TRIM_MEMORY_RUNNING_LOW) releasePreparedPages();
     }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        releasePreparedPages();
+    }
+
     @Override protected void onDestroy() {
         disposed=true;
-        window.clear();
-        LibraryActivity.IO.execute(() -> { try { pages.close(); } catch (IOException ignored) {} });
+        releasePreparedPages();
         super.onDestroy();
     }
 }

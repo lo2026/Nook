@@ -34,10 +34,7 @@ final class Books implements Closeable {
         Books book = new Books();
         try {
             if (file.getName().endsWith(".cbr")) {
-                book.rar = new Archive(file);
-                if (book.rar.isPasswordProtected() || book.rar.getMainHeader().isSolid()
-                        || book.rar.getMainHeader().isMultiVolume())
-                    throw new IOException("Use a single, non-solid RAR4 comic without a password.");
+                book.openRar(file);
                 for (FileHeader h : book.rar.getFileHeaders()) {
                     String name = h.getFileName();
                     if (isImage(name)) {
@@ -62,6 +59,45 @@ final class Books implements Closeable {
         } catch (Exception e) {
             book.close();
             throw e;
+        }
+    }
+
+    private void openRar(File file) throws Exception {
+        rar = new Archive(file);
+        if (rar.isPasswordProtected() || rar.getMainHeader().isSolid()
+                || rar.getMainHeader().isMultiVolume())
+            throw new IOException("Use a single, non-solid RAR4 comic without a password.");
+    }
+
+    private static boolean comicInfo(String path) {
+        int slash = Math.max(path.lastIndexOf('/'),path.lastIndexOf((char)92));
+        return path.substring(slash+1).equalsIgnoreCase("ComicInfo.xml");
+    }
+
+    // Scan only the metadata entries. No image decoding or page sorting for library rows.
+    static String embeddedTitle(File file) throws Exception {
+        try (Books book = new Books()) {
+            if (file.getName().endsWith(".cbr")) {
+                book.openRar(file);
+                for (FileHeader header : book.rar.getFileHeaders()) {
+                    if (!comicInfo(header.getFileName())) continue;
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    book.extract(header,buffer,CHAPTER_LIMIT);
+                    return parseMetadata(buffer.toByteArray()).title;
+                }
+            } else {
+                book.zip = new ZipFile(file);
+                if (file.getName().endsWith(".epub")) {
+                    String opf = book.metadata("META-INF/container.xml").root;
+                    return opf == null ? null : book.metadata(opf).title;
+                }
+                Enumeration<? extends ZipEntry> entries = book.zip.entries();
+                while (entries.hasMoreElements()) {
+                    String path = entries.nextElement().getName();
+                    if (comicInfo(path)) return book.metadata(path).title;
+                }
+            }
+            return null;
         }
     }
 
@@ -103,13 +139,30 @@ final class Books implements Closeable {
     }
 
     private static class Metadata extends DefaultHandler {
-        String root;
+        String root, title;
+        private boolean inMetadata;
+        private StringBuilder candidate;
+        @Override public void characters(char[] text,int start,int length) {
+            if (candidate!=null && candidate.length()<=2048)
+                candidate.append(text,start,Math.min(length,2049-candidate.length()));
+        }
+        @Override public void endElement(String uri,String tag,String q) {
+            if (candidate!=null && tag.equalsIgnoreCase("title")) {
+                String name = BookTitles.clean(candidate.toString());
+                if (!name.isEmpty()) title = name;
+                candidate = null;
+            }
+            if ("metadata".equals(tag) || "ComicInfo".equalsIgnoreCase(tag)) inMetadata=false;
+        }
+
         final Map<String,String> manifest = new HashMap<>();
         final List<String> order = new ArrayList<>();
         @Override public InputSource resolveEntity(String id, String url) throws SAXException {
             throw new SAXException("External entities disabled");
         }
         @Override public void startElement(String uri,String tag,String q,Attributes attrs) {
+            if ("metadata".equals(tag) || "ComicInfo".equalsIgnoreCase(tag)) inMetadata=true;
+            if (inMetadata && title==null && tag.equalsIgnoreCase("title")) candidate=new StringBuilder();
             if ("rootfile".equals(tag) && root==null) root=attrs.getValue("full-path");
             if ("item".equals(tag)) manifest.put(attrs.getValue("id"),attrs.getValue("href"));
             if ("itemref".equals(tag)) order.add(attrs.getValue("idref"));
@@ -117,7 +170,11 @@ final class Books implements Closeable {
     }
 
     private Metadata metadata(String path) throws Exception {
-        String xml = new String(read(path),"UTF-8");
+        return parseMetadata(read(path));
+    }
+
+    private static Metadata parseMetadata(byte[] bytes) throws Exception {
+        String xml = new String(bytes,"UTF-8");
         if (xml.contains("<!ENTITY") || xml.indexOf(0)>=0) throw new IOException("Unsupported EPUB metadata.");
         SAXParserFactory factory = SAXParserFactory.newInstance();
         factory.setNamespaceAware(true);
@@ -164,21 +221,24 @@ final class Books implements Closeable {
             if (rar == null) {
                 try (InputStream in=zip.getInputStream(zip.getEntry(name))) { copy(in,out,IMAGE_LIMIT); }
             } else {
-                FileHeader header = headers.get(name);
-                if (header.getFullUnpackSize()>IMAGE_LIMIT) throw new IOException("Comic image too large.");
-                rar.extractFile(header, new OutputStream() {
-                    int remaining = IMAGE_LIMIT;
-                    @Override public void write(int b) throws IOException {
-                        if (--remaining<0) throw new IOException("Image too large.");
-                        out.write(b);
-                    }
-                    @Override public void write(byte[] bytes,int off,int len) throws IOException {
-                        if ((remaining-=len)<0) throw new IOException("Image too large.");
-                        out.write(bytes,off,len);
-                    }
-                });
+                extract(headers.get(name),out,IMAGE_LIMIT);
             }
         }
+    }
+
+    private void extract(FileHeader header,OutputStream out,int limit) throws Exception {
+        if (header.getFullUnpackSize()>limit) throw new IOException("Archive entry too large.");
+        rar.extractFile(header,new OutputStream() {
+            int remaining=limit;
+            @Override public void write(int b) throws IOException {
+                if (--remaining<0) throw new IOException("Archive entry too large.");
+                out.write(b);
+            }
+            @Override public void write(byte[] bytes,int off,int len) throws IOException {
+                if ((remaining-=len)<0) throw new IOException("Archive entry too large.");
+                out.write(bytes,off,len);
+            }
+        });
     }
 
     @Override public void close() throws IOException {

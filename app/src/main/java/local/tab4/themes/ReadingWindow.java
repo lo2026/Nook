@@ -32,6 +32,7 @@ final class ReadingWindow<T extends ReadingWindow.Item> {
 
     synchronized void offer(int index,T item) {
         if (Math.abs(index-center)!=1) return;
+        if (item.bytes()>budget) { items.remove(index); return; }
         items.put(index,item);
         trim();
     }

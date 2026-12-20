@@ -19,10 +19,13 @@ public final class LibraryActivity extends Activity {
     private ArrayAdapter<String> rows;
     private TextView empty;
     private int mode;
+    private final ArrayDeque<String> pending = new ArrayDeque<>();
+    private boolean indexing;
+    private volatile boolean visible;
 
     @Override public void onCreate(Bundle state) {
         prefs = getSharedPreferences("shelf", MODE_PRIVATE);
-        setTheme(prefs.getBoolean("dark", false) ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light);
+        setTheme(prefs.getBoolean("dark", false) ? R.style.LibraryDark : R.style.LibraryLight);
         super.onCreate(state);
         setContentView(R.layout.library);
         mode = prefs.getInt("sort", 0);
@@ -44,13 +47,18 @@ public final class LibraryActivity extends Activity {
         empty = findViewById(R.id.empty);
         ListView list = findViewById(R.id.books);
         list.setEmptyView(empty);
-        rows = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_2, android.R.id.text1, ids) {
+        rows = new ArrayAdapter<String>(this, R.layout.book_row, android.R.id.text1, ids) {
             @Override public View getView(int position, View view, ViewGroup parent) {
                 View row = super.getView(position, view, parent);
                 String id = ids.get(position);
                 TextView title = row.findViewById(android.R.id.text1);
                 TextView info = row.findViewById(android.R.id.text2);
-                title.setText((prefs.getBoolean(id+".star", false) ? "★  " : "") + prefs.getString(id,""));
+                TextView filename = row.findViewById(R.id.filename);
+                String original = prefs.getString(id,"");
+                String display = BookTitles.display(prefs,id);
+                title.setText((prefs.getBoolean(id+".star", false) ? "★  " : "") + display);
+                filename.setText(original);
+                filename.setVisibility(display.equals(original) ? View.GONE : View.VISIBLE);
                 int count = prefs.getInt(id+".count", 0);
                 String progress = count == 0 ? "Unread" : (id.endsWith(".epub") ? "Section " : "Page ")
                         + (1 + prefs.getInt(id+".index", 0)) + " of " + count;
@@ -111,16 +119,70 @@ public final class LibraryActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        IO.execute(() -> runOnUiThread(() -> { if (!isDestroyed()) refresh(); }));
+        visible = true;
+        refresh();
+        // Pick up imports still finishing across a rotation before starting the title queue.
+        IO.execute(() -> runOnUiThread(() -> {
+            if (visible && !isDestroyed()) {
+                refresh();
+                indexTitles();
+            }
+        }));
+    }
+
+    @Override protected void onPause() {
+        visible = false;
+        pending.clear();
+        super.onPause();
+    }
+
+    private void indexTitles() {
+        if (!visible) return;
+        pending.clear();
+        // Visible rows first. Older libraries need no re-import or bookmark migration.
+        for (String id : ids) if (!prefs.contains(id+BookTitles.META)) pending.add(id);
+        if (mode == 2) {
+            for (String id : prefs.getStringSet("books", Collections.emptySet()))
+                if (!prefs.getBoolean(id+".star",false) && !prefs.contains(id+BookTitles.META)) pending.add(id);
+        }
+        lookupNext();
+    }
+
+    private void lookupNext() {
+        if (indexing || !visible || pending.isEmpty()) return;
+        indexing = true;
+        String id = pending.remove();
+        // Submit just one lookup so a book open or import never waits behind the whole library.
+        IO.execute(() -> {
+            if (visible && prefs.contains(id) && !prefs.contains(id+BookTitles.META)) {
+                String title = BookTitles.read(getApplicationContext(),id);
+                prefs.edit().putString(id+BookTitles.META,title).apply();
+            }
+            runOnUiThread(() -> {
+                indexing = false;
+                if (!visible || isDestroyed()) return;
+                if (pending.isEmpty() && mode != 0) refresh();
+                else rows.notifyDataSetChanged();
+                lookupNext();
+            });
+        });
     }
 
     private void refresh() {
         ids.clear();
         for (String id : prefs.getStringSet("books", Collections.emptySet()))
             if (mode != 2 || prefs.getBoolean(id+".star", false)) ids.add(id);
-        Collections.sort(ids, (a,b) -> mode == 0
-                ? Long.compare(prefs.getLong(b+".time",0), prefs.getLong(a+".time",0))
-                : prefs.getString(a,"").compareToIgnoreCase(prefs.getString(b,"")));
+        if (mode==0) {
+            Collections.sort(ids, (a,b) -> Long.compare(prefs.getLong(b+".time",0),prefs.getLong(a+".time",0)));
+        } else {
+            // Freeze sort keys in case metadata arrives while sorting.
+            Map<String,String> names = new HashMap<>();
+            for (String id : ids) names.put(id, BookTitles.display(prefs,id));
+            Collections.sort(ids, (a,b) -> {
+                int order = Books.compare(names.get(a),names.get(b));
+                return order!=0 ? order : a.compareTo(b);
+            });
+        }
         empty.setText(mode == 2 ? "Long press a book to add it to Favorites."
                 : "Import a book to start reading.\n\nEPUB, PDF, CBZ or CBR\n\nUse trusted files only. A copy will be saved on this tablet.");
         rows.notifyDataSetChanged();
@@ -128,11 +190,13 @@ public final class LibraryActivity extends Activity {
 
     private void manage(String id) {
         boolean star = prefs.getBoolean(id+".star", false);
-        new AlertDialog.Builder(this).setTitle(prefs.getString(id, ""))
-                .setItems(new String[]{star ? "Remove from favorites" : "Add to favorites", "Remove book…"}, (d,i) -> {
+        new AlertDialog.Builder(this).setTitle(BookTitles.display(prefs,id))
+                .setItems(new String[]{star ? "Remove from favorites" : "Add to favorites", "Edit title…", "Remove book…"}, (d,i) -> {
                     if (i == 0) {
                         prefs.edit().putBoolean(id+".star", !star).apply();
                         refresh();
+                    } else if (i == 1) {
+                        editTitle(id);
                     } else new AlertDialog.Builder(this).setMessage("Delete this copy and its bookmarks? The original file will stay in place.")
                             .setNegativeButton(android.R.string.cancel,null)
                             .setPositiveButton("Remove",(dialog,button) -> IO.execute(() -> {
@@ -146,6 +210,28 @@ public final class LibraryActivity extends Activity {
                                 runOnUiThread(this::refresh);
                             })).show();
                 }).show();
+    }
+
+    private void editTitle(String id) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(300)});
+        input.setText(BookTitles.display(prefs,id));
+        input.selectAll();
+        new AlertDialog.Builder(this).setTitle("Edit title")
+                .setMessage("File: " + prefs.getString(id,"") + "\n\nOnly the library name changes.")
+                .setView(input)
+                .setPositiveButton("Save", (dialog,which) -> setTitleFor(id,input.getText().toString().trim()))
+                .setNeutralButton("Automatic", (dialog,which) -> setTitleFor(id,""))
+                .setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void setTitleFor(String id,String custom) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if (custom.isEmpty()) editor.remove(id+BookTitles.CUSTOM);
+        else editor.putString(id+BookTitles.CUSTOM,custom);
+        editor.apply();
+        refresh();
     }
 
     private void toast(String message) {
@@ -188,6 +274,7 @@ public final class LibraryActivity extends Activity {
                         ((Spinner)findViewById(R.id.sort)).setSelection(0);
                         mode = 0;
                         refresh();
+                        indexTitles();
                     }
                 });
                 toast("Book imported.");

@@ -105,7 +105,49 @@ public class ReaderInteractionTest {
         assertTrue(status.getText().toString().startsWith("Page 1 of 3"));
         swipe(690,100);
         assertTrue(status.getText().toString().startsWith("Page 2 of 3"));
+        a.onLowMemory();
+        waitForPage();
         swipe(100,690);
         assertTrue(status.getText().toString().startsWith("Page 1 of 3"));
+    }
+
+    private AlertDialog renameDialog(ListView list) throws Exception {
+        list.getOnItemLongClickListener().onItemLongClick(list,list.getChildAt(0),0,0);
+        waitForPage();
+        AlertDialog menu=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        ListView options=menu.getListView();
+        options.performItemClick(options.getChildAt(1),1,1);
+        waitForPage();
+        return org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+    }
+
+    @Test public void upgradeRenameAndResetKeepFilenameAndProgress() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        String id="old.epub", filename="download_0042.epub";
+        try(ZipOutputStream zip=new ZipOutputStream(app.openFileOutput(id,0))) {
+            entry(zip,"META-INF/container.xml","<container><rootfile full-path='book.opf'/></container>");
+            entry(zip,"book.opf","<package><metadata><title>Winter Sun</title></metadata></package>");
+        }
+        SharedPreferences shelf=app.getSharedPreferences("shelf",0);
+        shelf.edit().putStringSet("books",java.util.Collections.singleton(id))
+                .putString(id,filename).putInt(id+".index",4).putInt(id+".count",10)
+                .putStringSet(id+".marks",java.util.Collections.singleton("00000004:00000080")).commit();
+        LibraryActivity library=Robolectric.buildActivity(LibraryActivity.class).setup().get();
+        waitForPage();
+        ListView list=library.findViewById(R.id.books);
+        assertEquals("Winter Sun",((TextView)list.getChildAt(0).findViewById(android.R.id.text1)).getText().toString());
+        assertEquals(filename,((TextView)list.getChildAt(0).findViewById(R.id.filename)).getText().toString());
+        AlertDialog editor=renameDialog(list);
+        EditText field=(EditText)Shadows.shadowOf(editor).getView();
+        field.setText("Liam's copy");
+        editor.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        waitForPage();
+        assertEquals("Liam's copy",BookTitles.display(shelf,id));
+        assertEquals(filename,shelf.getString(id,""));
+        renameDialog(list).getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        waitForPage();
+        assertEquals("Winter Sun",BookTitles.display(shelf,id));
+        assertEquals(4,shelf.getInt(id+".index",0));
+        assertTrue(shelf.getStringSet(id+".marks",null).contains("00000004:00000080"));
     }
 }

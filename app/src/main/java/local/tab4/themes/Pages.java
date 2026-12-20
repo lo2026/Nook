@@ -50,9 +50,7 @@ final class Pages implements Closeable {
             BitmapFactory.decodeFile(tmp.getPath(),o);
             if (o.outWidth<=0 || o.outHeight<=0) throw new IOException("Unsupported comic image.");
             o.inJustDecodeBounds=false;
-            o.inSampleSize=1;
-            while ((long)(o.outWidth/o.inSampleSize)*(o.outHeight/o.inSampleSize)>3000000
-                    || Math.max(o.outWidth,o.outHeight)/o.inSampleSize>4096) o.inSampleSize*=2;
+            o.inSampleSize=ImageSizing.sample(o.outWidth,o.outHeight,width,height,fitWidth);
             o.inPreferredConfig=Bitmap.Config.RGB_565;
             page.bitmap=BitmapFactory.decodeFile(tmp.getPath(),o);
             if (page.bitmap==null) throw new IOException("Cannot decode comic image.");
@@ -98,6 +96,8 @@ final class Pages implements Closeable {
 
     @Override public void close() throws IOException {
         closePdf();
-        if (archive!=null) archive.close();
+        Books old=archive;
+        archive=null;
+        if (old!=null) old.close();
     }
 }
