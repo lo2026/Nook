@@ -1,0 +1,111 @@
+package local.tab4.themes;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import android.graphics.Bitmap;
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.zip.*;
+import java.util.concurrent.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=19,application=Application.class,qualifiers="w800dp-h1280dp-mdpi")
+public class ReaderInteractionTest {
+    ReaderActivity a;
+    void entry(ZipOutputStream z,String name,String value) throws Exception {
+        z.putNextEntry(new ZipEntry(name));
+        z.write(value.getBytes("UTF-8")); z.closeEntry();
+    }
+    void waitForPage() throws Exception {
+        for(int i=0;i<5;i++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(80,TimeUnit.MILLISECONDS);
+            LibraryActivity.IO.submit(()->{}).get(10,TimeUnit.SECONDS);
+        }
+    }
+    void action(int type,float x,float y) {
+        MotionEvent e=MotionEvent.obtain(30,50,type,x,y,0);
+        a.dispatchTouchEvent(e); e.recycle();
+    }
+    void swipe(float x,float y) throws Exception {
+        action(MotionEvent.ACTION_DOWN,x,150);action(MotionEvent.ACTION_MOVE,(x+y)/2,152);action(MotionEvent.ACTION_UP,y,153);waitForPage();
+    }
+    void check(int index) {
+        TextView status=a.findViewById(R.id.status);
+        assertTrue(status.getText().toString(), status.getText().toString().startsWith("Section "+index+" of 19"));
+        ListView list=a.findViewById(R.id.prose);
+        assertTrue(list.getCount()>2);
+        assertEquals(0,list.getFirstVisiblePosition());
+        assertTrue(((TextView)list.getChildAt(0)).getText().toString().startsWith("Section"+index));
+    }
+    @Test public void navigateNineteenSectionsWithAndWithoutWorker() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        try(ZipOutputStream z=new ZipOutputStream(app.openFileOutput("test.epub",0))){
+            entry(z,"META-INF/container.xml","<container><rootfile full-path='book.opf'/></container>");
+            String items="",spine="";
+            for(int i=1;i<=19;i++){
+                String text="Section"+i;
+                for(int j=0;j<90;j++) text+="<p>Some sample text in this paragraph to make this longer.</p>";
+                entry(z,i+".html","<body>"+text+"</body>");
+                items+="<item id='i"+i+"' href='"+i+".html'/>";
+                spine+="<itemref idref='i"+i+"'/>";
+            }
+            entry(z,"book.opf","<package><manifest>"+items+"</manifest><spine>"+spine+"</spine></package>");
+        }
+        a=Robolectric.buildActivity(ReaderActivity.class,new Intent(app,ReaderActivity.class).putExtra("id","test.epub")).setup().get();
+        waitForPage();check(1);
+        swipe(760,760);check(1);assertEquals(View.GONE,a.findViewById(R.id.bar).getVisibility());
+        swipe(40,40);check(1);assertEquals(View.VISIBLE,a.findViewById(R.id.bar).getVisibility());
+        swipe(730,615);check(1);
+        // A prepared turn must complete even when the document worker cannot run.
+        CountDownLatch busy=new CountDownLatch(1), release=new CountDownLatch(1);
+        LibraryActivity.IO.execute(() -> {
+            busy.countDown();
+            try {release.await(10,TimeUnit.SECONDS);} catch(InterruptedException e){throw new RuntimeException(e);}
+        });
+        assertTrue(busy.await(5,TimeUnit.SECONDS));
+        try {
+            action(MotionEvent.ACTION_DOWN,730,150);action(MotionEvent.ACTION_MOVE,410,152);action(MotionEvent.ACTION_UP,120,153);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(100,TimeUnit.MILLISECONDS);
+            check(2);
+        } finally { release.countDown(); }
+        waitForPage();
+        ListView list=a.findViewById(R.id.prose);
+        list.setSelectionFromTop(2,0); waitForPage();
+        assertEquals(2,list.pointToPosition(100,list.getPaddingTop()+2));
+        action(MotionEvent.ACTION_DOWN,365,400); action(MotionEvent.ACTION_MOVE,340,310); action(MotionEvent.ACTION_UP,330,120); waitForPage();
+        assertTrue(((TextView)a.findViewById(R.id.status)).getText().toString().startsWith("Section 2 of"));
+        a.findViewById(R.id.next).performClick();waitForPage();check(3);
+        a.findViewById(R.id.previous).performClick();waitForPage();check(2);
+        swipe(120,720);check(1);
+    }
+
+    @Test public void comicPagesUseTheSameGestureRules() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        try (ZipOutputStream z=new ZipOutputStream(app.openFileOutput("comic.cbz",0))) {
+            for (int i=1;i<=3;i++) {
+                z.putNextEntry(new ZipEntry("Page"+i+".png"));
+                Bitmap image=Bitmap.createBitmap(32,48,Bitmap.Config.ARGB_8888);
+                image.eraseColor(0xff000000 | (i*60));
+                assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,z));
+                z.closeEntry();
+            }
+        }
+        a=Robolectric.buildActivity(ReaderActivity.class,new Intent(app,ReaderActivity.class)
+                .putExtra("id","comic.cbz")).setup().get();
+        waitForPage();
+        TextView status=a.findViewById(R.id.status);
+        assertTrue(status.getText().toString(),status.getText().toString().startsWith("Page 1 of 3"));
+        swipe(730,730);
+        assertTrue(status.getText().toString().startsWith("Page 1 of 3"));
+        swipe(690,100);
+        assertTrue(status.getText().toString().startsWith("Page 2 of 3"));
+        swipe(100,690);
+        assertTrue(status.getText().toString().startsWith("Page 1 of 3"));
+    }
+}

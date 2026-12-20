@@ -22,7 +22,7 @@ public final class LibraryActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         prefs = getSharedPreferences("shelf", MODE_PRIVATE);
-        setTheme(prefs.getBoolean("dark", false) ? R.style.LibraryDark : R.style.LibraryLight);
+        setTheme(prefs.getBoolean("dark", false) ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light);
         super.onCreate(state);
         setContentView(R.layout.library);
         mode = prefs.getInt("sort", 0);

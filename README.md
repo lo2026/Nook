@@ -1,17 +1,25 @@
 # Personal Reader
 
-An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). The repository name can change independently of the installed application ID `local.tab4.reader`. Version 1.1 keeps the same package as 1.0. Install with the same signing key to preserve the library.
+An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). The repository name can change independently of the installed application ID `local.tab4.reader`. Version 1.2 keeps the same package as 1.0 and 1.1. Install with the same signing key to preserve the library.
 
-**Prototype for trusted local files.** KitKat and the bundled PDF engine are old. Never open untrusted downloads with this build. Host tests cover archive handling and local file discovery. PDF rendering, Android image decoding, Samsung controls and real battery use still need verification on the tablet.
+**Prototype for trusted local files.** KitKat and the bundled PDF engine are old. Never open untrusted downloads with this build. Host tests cover archive handling, storage discovery, gestures, text offsets and the reading cache. PDF rendering, Android image decoding, Samsung controls and real battery use still need verification on the tablet.
 
 ## Reading
 
 1. Choose **Import book → Internal storage → Find books** to search all readable folders on the selected volume, or open **Downloads** or a folder on the microSD card directly. Tap a result to import it. Back leaves search results or moves up one folder. The native browser recognizes PDF, EPUB, CBZ and CBR extensions regardless of case, without relying on the Android media index or MIME type. A search returns up to 2,000 results. If needed, open a narrower folder and search there.
 2. A private copy stays readable with the card ejected. Imports are limited to 512 MiB per book and reserve 48 MiB of free internal space at the start of the copy. A file is checked for readability when first opened. Importing again creates another copy.
 3. Use recent order, title order or favorites. Long press a title to change its favorite status or remove its private copy and bookmarks. Uninstalling erases the entire private library. Keep original files.
-4. Tap a book to resume. Tap the sides to move a screen at a time, then change section or page. Drag vertically to scroll. Tap the center to hide or reveal the control strip. Back returns to the library.
+4. Tap a book to resume. Tap anywhere on the reading surface to show or hide the control strip. Scroll vertically within the current section or tall page. Swipe horizontally across at least one-third of the display, left for Next or right for Previous. Short or predominantly vertical gestures do not turn pages. The buttons and swipes both open the start of the adjacent EPUB section or PDF/comic page. Back returns to the library.
 5. **Go to** jumps to a numbered EPUB section or image/PDF page. **Bookmarks** saves a position or opens and deletes saved positions. EPUB anchors use text offsets. Image anchors use a fraction of the vertical scroll range.
-6. **Display** sets paper color, 14–36 sp EPUB type, reading-window brightness, grayscale, fit-to-width and reversed edge taps. The leftmost brightness position follows the system. Night mode inverts PDFs and changes text and surroundings. Comic artwork retains its polarity.
+6. **Display** sets paper color, 14–36 sp EPUB type, reading-window brightness, grayscale, fit-to-width and reversed horizontal swipes. The leftmost brightness position follows the system. Night mode inverts PDFs and changes text and surroundings. Comic artwork retains its polarity.
+
+## EPUB sections and turn speed
+
+Most EPUBs reflow when type size, margins or orientation change. Section numbers follow the reading order in the EPUB package (the spine). A section can contain a chapter, part of a chapter, a cover or several chapters. The reader keeps character offsets within sections, so earlier bookmarks still work.
+
+The reader prepares adjacent items on a serial worker. A ready entry can display without waiting for storage. Up to two neighbors share the smaller of 16 MiB or one sixth of the Java heap limit. The displayed item, native PDF state and temporary allocations are separate. Under memory pressure the app drops cached entries. The PDF engine reuses the open document for up to six distinct native pages before reopening. EPUB uses recycled framework text rows so a long section does not have to be laid out in full before reading.
+
+First opens, large jumps and fast turns that outrun the worker still need decoding. A static page does not trigger continuing prefetch beyond its neighbors.
 
 ## Format coverage
 
@@ -26,7 +34,7 @@ The reader is a normal scrolling Android View hierarchy. There is no frame loop,
 
 ## Theme and storage
 
-**⋮ → App theme** switches between Device Default Light (the default, with the framework dark action bar variant) and Device Default Dark. The native action bar has a green background. The choice applies to the library, browser and reader controls. Paper color stays independent. Night paper always uses dark reader controls. **⋮ → About** shows the installed version and credits.
+**⋮ → App theme** switches between Device Default Light (the default) and Device Default Dark. The firmware supplies action bar and widget styles, including colors, with no custom action bar tint. The choice applies to the library, browser and reader controls. Paper color stays independent. Night paper always uses dark reader controls. **⋮ → About** shows the installed version and credits.
 
 KitKat grants READ_EXTERNAL_STORAGE at installation. This lets the browser list shared internal storage and mounted cards, including folders without a media index. Other apps’ private directories remain inaccessible. No write, network or root permission is requested. Only the selected file is copied, and its original is never modified. If a provider exposes a document outside the browser, try **⋮ → System file picker** or **Other file picker**.
 
@@ -39,6 +47,8 @@ sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 chmod +x gradlew
 ./gradlew clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ~~~
+
+Optional host UI tests run with `./gradlew :app:testDebugUnitTest -PkitkatUiTest -Pandroid.useAndroidX=true`. The test harness downloads Robolectric and its Android simulation dependencies on first use. They are excluded from the normal build and the tablet APK. The simulation checks gestures in an EPUB and CBZ, including an EPUB turn while the file worker is blocked. It cannot verify the Samsung firmware, ARM PDF library or tablet timing.
 
 On Windows skip chmod and use .\gradlew.bat instead of ./gradlew. The APK is at app/build/outputs/apk/debug/app-debug.apk. The only disabled lint check is ExpiredTargetSdkVersion for Play publishing. NewApi stays enabled. This is a private sideload project.
 
@@ -69,8 +79,10 @@ Expect 19 and armeabi-v7a. Disable USB debugging after testing. No private signi
 ### Tablet checklist
 
 - Test a trusted file of each format in airplane mode. Verify both portrait and landscape. Eject the microSD safely after importing.
+- Check that tapping either edge only toggles the controls. Try short, vertical and long horizontal gestures. Use Next and Previous while halfway through a section and check that each opens the next or previous section at the top.
+- Compare a PDF turn after a few seconds reading with a rapid run of turns. Check both forward and backward across page 7, then jump well beyond the prepared pages.
 - Read midway through a long section, add two bookmarks, change text size and rotate. Go back, reopen, then test after process restart.
-- Check page order for 2.jpg and 10.jpg. Try manga taps, fit width, grayscale and night. Check brightness returns to normal outside the reader.
+- Check page order for 2.jpg and 10.jpg. Try manga swipes, fit width, grayscale and night. Check brightness returns to normal outside the reader.
 - Check light and dark themes after relaunch, verify the About version and compare native controls with Samsung Settings. A stock emulator cannot reproduce Samsung's theme resources.
 - If a file fails, record its format and firmware build. Use adb logcat -v time AndroidRuntime:E "*:S" for crashes. Do not post private book files or personal logs publicly.
 

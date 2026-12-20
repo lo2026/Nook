@@ -22,5 +22,5 @@
     <string name="truncated">First 2,000 results shown. Search a smaller folder to narrow the list.</string>
     <string name="partial">Some folders could not be read.</string>
     <string name="search_results">Search results</string>
-    <string name="help_text">Choose Import book, then Internal storage or the microSD card. Tap Find books to search the current folder and its subfolders. Select a trusted file to copy it into the library.\n\nLong press a title to add it to Favorites or remove the copy. Tap the edges to turn pages, swipe vertically to scroll and tap the center for controls.</string>
+    <string name="help_text">Choose Import book, then Internal storage or the microSD card. Tap Find books to search the current folder and its subfolders. Select a trusted file to copy it into the library.\n\nLong press a title to add it to Favorites or remove the copy. Tap the page to show or hide controls. Scroll vertically to read. Swipe a third of the screen left or right to change pages or EPUB sections. Previous and Next go to the start of the neighboring page or section.</string>
 </resources>

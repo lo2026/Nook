@@ -9,6 +9,6 @@
         <SeekBar android:id="@+id/light" android:max="100" android:layout_width="match_parent" android:layout_height="48dp"/>
         <CheckBox android:id="@+id/gray" android:text="Grayscale images and PDFs" android:layout_width="match_parent" android:layout_height="48dp"/>
         <CheckBox android:id="@+id/wide" android:text="Fit images and PDFs to width" android:layout_width="match_parent" android:layout_height="48dp"/>
-        <CheckBox android:id="@+id/rtl" android:text="Reverse edge taps for manga" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <CheckBox android:id="@+id/rtl" android:text="Reverse horizontal swipes for manga" android:layout_width="match_parent" android:layout_height="48dp"/>
     </LinearLayout>
 </ScrollView>

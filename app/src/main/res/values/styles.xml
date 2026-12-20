@@ -1,17 +1,4 @@
 <resources>
-    <!-- Native light widgets and the framework dark action bar for light icons on green. -->
-    <style name="LibraryLight" parent="@android:style/Theme.DeviceDefault.Light.DarkActionBar">
-        <item name="android:actionBarStyle">@style/LibraryBar</item>
-    </style>
-    <style name="LibraryDark" parent="@android:style/Theme.DeviceDefault">
-        <item name="android:actionBarStyle">@style/LibraryBarDark</item>
-    </style>
-    <style name="LibraryBar" parent="@android:style/Widget.DeviceDefault.ActionBar">
-        <item name="android:background">#30594F</item>
-    </style>
-    <style name="LibraryBarDark" parent="@android:style/Widget.DeviceDefault.ActionBar">
-        <item name="android:background">#203D36</item>
-    </style>
     <style name="ReaderButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>

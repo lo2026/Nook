@@ -46,7 +46,7 @@ public final class BrowserActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         boolean dark = getSharedPreferences("shelf", MODE_PRIVATE).getBoolean("dark", false);
-        setTheme(dark ? R.style.LibraryDark : R.style.LibraryLight);
+        setTheme(dark ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light);
         super.onCreate(state);
         setContentView(R.layout.browser);
         if (getActionBar() != null) getActionBar().setDisplayHomeAsUpEnabled(true);

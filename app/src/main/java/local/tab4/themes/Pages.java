@@ -13,10 +13,17 @@ final class Pages implements Closeable {
     private final Context context;
     private Books archive;
 
-    static final class Page {
+    private PdfiumCore core;
+    private PdfDocument doc;
+    private final java.util.Set<Integer> opened = new java.util.HashSet<>();
+
+    static final class Page implements ReadingWindow.Item {
         final int count;
         Bitmap bitmap;
-        String text;
+        Section section;
+        @Override public int bytes() {
+            return bitmap != null ? bitmap.getAllocationByteCount() : section.text.length()*2 + section.size()*4;
+        }
         Page(int count) { this.count = count; }
     }
 
@@ -31,8 +38,8 @@ final class Pages implements Closeable {
         if (archive==null) archive=Books.open(file);
         Page page = new Page(archive.size());
         if (epub) {
-            page.text = Html.fromHtml(archive.chapter(index)).toString().trim();
-            if (page.text.isEmpty()) page.text = "[No readable text in this section]";
+            String text = Html.fromHtml(archive.chapter(index)).toString().trim();
+            page.section = new Section(text.isEmpty() ? "[No readable text in this section]" : text);
             return page;
         }
         File tmp = File.createTempFile("page", ".image",context.getCacheDir());
@@ -53,16 +60,20 @@ final class Pages implements Closeable {
         } finally { tmp.delete(); }
     }
 
-    // Pdfium retains open native pages until document close. Bound this to one page.
+    // This binding only releases native pages when the document closes.
+    // Reuse the document for a short run and never open the same native page twice.
     private Page pdf(int index,int width,int height,boolean fitWidth) throws IOException {
-        PdfiumCore core = new PdfiumCore(context);
-        ParcelFileDescriptor fd = ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY);
-        PdfDocument doc = null;
+        if (core == null) core = new PdfiumCore(context);
+        if (opened.size() >= 6 && !opened.contains(index)) closePdf();
+        if (doc == null) {
+            ParcelFileDescriptor fd = ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY);
+            try { doc = core.newDocument(fd); }
+            finally { if (doc == null) fd.close(); }
+        }
         try {
-            doc=core.newDocument(fd);
             Page page = new Page(core.getPageCount(doc));
             if (index>=page.count) throw new IOException("Invalid PDF page.");
-            core.openPage(doc,index);
+            if (opened.add(index)) core.openPage(doc,index);
             int w=core.getPageWidthPoint(doc,index), h=core.getPageHeightPoint(doc,index);
             if (w<=0 || h<=0) throw new IOException("Invalid PDF dimensions.");
             double scale=Math.min(width/(double)w, 4096.0/Math.max(w,h));
@@ -73,13 +84,20 @@ final class Pages implements Closeable {
             page.bitmap.eraseColor(Color.WHITE);
             core.renderPageBitmap(doc,page.bitmap,index,0,0,x,y);
             return page;
-        } finally {
-            if (doc!=null) core.closeDocument(doc);
-            else fd.close();
+        } catch (IOException | RuntimeException | Error failure) {
+            closePdf();
+            throw failure;
         }
     }
 
+    void closePdf() {
+        if (doc != null) core.closeDocument(doc);
+        doc = null;
+        opened.clear();
+    }
+
     @Override public void close() throws IOException {
+        closePdf();
         if (archive!=null) archive.close();
     }
 }
