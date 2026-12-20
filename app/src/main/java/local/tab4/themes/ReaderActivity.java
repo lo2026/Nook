@@ -27,7 +27,7 @@ public final class ReaderActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         prefs=getSharedPreferences("shelf",MODE_PRIVATE);
         int paper=prefs.getInt("paper",1);
-        if (paper==2) setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
+        if (paper==2 || prefs.getBoolean("dark",false)) setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
         super.onCreate(saved);
         id=getIntent().getStringExtra("id");
         pages=new Pages(this,id);

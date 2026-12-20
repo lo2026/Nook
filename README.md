@@ -1,12 +1,12 @@
 # Personal Reader
 
-An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). The repository name can change independently of the installed application ID `local.tab4.reader`. The earlier theme sampler can stay installed alongside it.
+An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU running Android 4.4.2 (API 19, ARMv7). The repository name can change independently of the installed application ID `local.tab4.reader`. Version 1.1 keeps the same package as 1.0. Install with the same signing key to preserve the library.
 
-**Prototype for trusted local files.** KitKat and the bundled PDF engine are old. Never open untrusted downloads with this build. Host tests cover archive handling. PDF rendering, Android image decoding, Samsung controls and real battery use still need verification on the tablet.
+**Prototype for trusted local files.** KitKat and the bundled PDF engine are old. Never open untrusted downloads with this build. Host tests cover archive handling and local file discovery. PDF rendering, Android image decoding, Samsung controls and real battery use still need verification on the tablet.
 
 ## Reading
 
-1. Choose **Import book**. Select a local file in the system picker. For a microSD card, try **Other file picker** in the options menu if Samsung exposes the card only through My Files. If neither picker exposes the card, copy the book to Downloads first.
+1. Choose **Import book → Internal storage → Find books** to search all readable folders on the selected volume, or open **Downloads** or a folder on the microSD card directly. Tap a result to import it. Back leaves search results or moves up one folder. The native browser recognizes PDF, EPUB, CBZ and CBR extensions regardless of case, without relying on the Android media index or MIME type. A search returns up to 2,000 results. If needed, open a narrower folder and search there.
 2. A private copy stays readable with the card ejected. Imports are limited to 512 MiB per book and reserve 48 MiB of free internal space at the start of the copy. A file is checked for readability when first opened. Importing again creates another copy.
 3. Use recent order, title order or favorites. Long press a title to change its favorite status or remove its private copy and bookmarks. Uninstalling erases the entire private library. Keep original files.
 4. Tap a book to resume. Tap the sides to move a screen at a time, then change section or page. Drag vertically to scroll. Tap the center to hide or reveal the control strip. Back returns to the library.
@@ -24,7 +24,11 @@ An offline Java and XML reader for the Samsung Galaxy Tab 4 7.0 SM-T230NU runnin
 
 The reader is a normal scrolling Android View hierarchy. There is no frame loop, polling, wake lock, background service, notification or network permission. Android may still redraw for system events. The LCD continues refreshing and its backlight remains on. Grayscale changes appearance. Reducing brightness can reduce backlight power. No root access or refresh-rate changes are attempted.
 
-The library uses the firmware's Device Default Light action bar, dialogs and widgets. **Compare themes** opens the original native sampler. Switching its theme affects only the sampler. Reader page colors and image filters are explicitly implemented in the app. They do not change system settings.
+## Theme and storage
+
+**⋮ → App theme** switches between Device Default Light (the default, with the framework dark action bar variant) and Device Default Dark. The native action bar has a green background. The choice applies to the library, browser and reader controls. Paper color stays independent. Night paper always uses dark reader controls. **⋮ → About** shows the installed version and credits.
+
+KitKat grants READ_EXTERNAL_STORAGE at installation. This lets the browser list shared internal storage and mounted cards, including folders without a media index. Other apps’ private directories remain inaccessible. No write, network or root permission is requested. Only the selected file is copied, and its original is never modified. If a provider exposes a document outside the browser, try **⋮ → System file picker** or **Other file picker**.
 
 ## Build
 
@@ -67,7 +71,7 @@ Expect 19 and armeabi-v7a. Disable USB debugging after testing. No private signi
 - Test a trusted file of each format in airplane mode. Verify both portrait and landscape. Eject the microSD safely after importing.
 - Read midway through a long section, add two bookmarks, change text size and rotate. Go back, reopen, then test after process restart.
 - Check page order for 2.jpg and 10.jpg. Try manga taps, fit width, grayscale and night. Check brightness returns to normal outside the reader.
-- Compare native controls with Samsung Settings. A stock emulator cannot reproduce Samsung's theme resources.
+- Check light and dark themes after relaunch, verify the About version and compare native controls with Samsung Settings. A stock emulator cannot reproduce Samsung's theme resources.
 - If a file fails, record its format and firmware build. Use adb logcat -v time AndroidRuntime:E "*:S" for crashes. Do not post private book files or personal logs publicly.
 
 [Android storage access](https://developer.android.com/guide/topics/providers/document-provider) · [Java API desugaring](https://developer.android.com/studio/write/java8-support) · [Multidex](https://developer.android.com/build/multidex) · [Platform Tools](https://developer.android.com/tools/releases/platform-tools) · [Device Default and Holo](https://android-developers.googleblog.com/2012/01/holo-everywhere.html)

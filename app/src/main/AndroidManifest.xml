@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <application android:name="android.support.multidex.MultiDexApplication" android:label="@string/app_name" android:allowBackup="false"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/LibraryLight">
         <activity android:name=".LibraryActivity" android:exported="true"
             android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
@@ -8,7 +9,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".MainActivity" android:label="Tab 4 Themes" android:exported="false"/>
+        <activity android:name=".BrowserActivity" android:label="@string/import_book" android:exported="false"/>
         <activity android:name=".ReaderActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"/>
     </application>
 </manifest>

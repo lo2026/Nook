@@ -5,7 +5,7 @@
         <Spinner android:id="@+id/sort" android:layout_width="0dp" android:layout_weight="1"
             android:minHeight="48dp" android:layout_height="wrap_content"/>
         <Button android:id="@+id/add" android:layout_width="wrap_content"
-            android:minHeight="48dp" android:layout_height="wrap_content" android:text="Import book"/>
+            android:minHeight="48dp" android:layout_height="wrap_content" android:minWidth="160dp" android:text="@string/import_book"/>
     </LinearLayout>
     <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center" android:padding="32dp" android:textSize="18sp"/>

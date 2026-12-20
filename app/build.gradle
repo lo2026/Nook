@@ -3,6 +3,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'local.tab4.themes'
     compileSdk 34
+    buildFeatures { buildConfig true }
     buildToolsVersion '34.0.0'
     defaultConfig {
         applicationId 'local.tab4.reader'
@@ -10,8 +11,8 @@ android {
         multiDexEnabled true
         ndk { abiFilters 'armeabi-v7a' }
         targetSdk 19
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
     compileOptions {
         coreLibraryDesugaringEnabled true

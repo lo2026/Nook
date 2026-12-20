@@ -1,22 +1,26 @@
 <resources>
     <string name="app_name">Personal Reader</string>
-    <string name="device">Device Default Light</string>
-    <string name="holo">Holo Light</string>
-    <string name="change">Change theme</string>
-    <string name="show">Show dialog</string>
-    <string name="message">Compare the title, message, buttons and the dimmed window behind this dialog.</string>
-    <string name="hint">Enter sample text</string>
-    <string name="checked">Check box</string>
-    <string name="disabled">Disabled</string>
-    <string name="toggle">Switch</string>
-    <string name="one">First</string>
-    <string name="two">Second</string>
-    <string name="level">Level</string>
-    <string name="list">Select a row</string>
-    <string name="row">Item %1$d</string>
-    <string-array name="options">
-        <item>Option one</item>
-        <item>Option two</item>
-        <item>Option three</item>
+    <string name="import_book">Import book</string>
+    <string name="about_title">About Personal Reader</string>
+    <string name="about_message">Version %1$s\n\nAn original idea by Liam.\nBuilt by ChatGPT.\n\nAn offline reader for books, documents and comics.</string>
+    <string name="theme_title">App theme</string>
+    <string-array name="themes">
+        <item>Device Default Light</item>
+        <item>Device Default Dark</item>
     </string-array>
+    <string name="search_books">Find books</string>
+    <string name="storage">Storage locations</string>
+    <string name="internal">Internal storage</string>
+    <string name="downloads">Downloads</string>
+    <string name="card">microSD card</string>
+    <string name="folder">Folder</string>
+    <string name="searching">Looking for books…</string>
+    <string name="loading">Opening folder…</string>
+    <string name="no_files">No supported files here. Try Find books to search subfolders.</string>
+    <string name="no_results">No PDF, EPUB, CBZ or CBR files found in readable folders here.</string>
+    <string name="no_access">Cannot read this folder. Check that the storage is connected or choose System file picker in the library menu.</string>
+    <string name="truncated">First 2,000 results shown. Search a smaller folder to narrow the list.</string>
+    <string name="partial">Some folders could not be read.</string>
+    <string name="search_results">Search results</string>
+    <string name="help_text">Choose Import book, then Internal storage or the microSD card. Tap Find books to search the current folder and its subfolders. Select a trusted file to copy it into the library.\n\nLong press a title to add it to Favorites or remove the copy. Tap the edges to turn pages, swipe vertically to scroll and tap the center for controls.</string>
 </resources>

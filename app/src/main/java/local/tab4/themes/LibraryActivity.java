@@ -21,9 +21,10 @@ public final class LibraryActivity extends Activity {
     private int mode;
 
     @Override public void onCreate(Bundle state) {
+        prefs = getSharedPreferences("shelf", MODE_PRIVATE);
+        setTheme(prefs.getBoolean("dark", false) ? R.style.LibraryDark : R.style.LibraryLight);
         super.onCreate(state);
         setContentView(R.layout.library);
-        prefs = getSharedPreferences("shelf", MODE_PRIVATE);
         mode = prefs.getInt("sort", 0);
         if (getActionBar() != null) getActionBar().setSubtitle("Library");
         Spinner sort = findViewById(R.id.sort);
@@ -64,7 +65,8 @@ public final class LibraryActivity extends Activity {
             startActivity(new Intent(this, ReaderActivity.class).putExtra("id", id));
         });
         list.setOnItemLongClickListener((p,v,i,n) -> { manage(ids.get(i)); return true; });
-        findViewById(R.id.add).setOnClickListener(v -> pick(Intent.ACTION_OPEN_DOCUMENT));
+        findViewById(R.id.add).setOnClickListener(v ->
+                startActivityForResult(new Intent(this, BrowserActivity.class), 2));
     }
 
     private void pick(String action) {
@@ -78,13 +80,29 @@ public final class LibraryActivity extends Activity {
     }
 
     @Override public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add("Other file picker").setOnMenuItemClickListener(item -> { pick(Intent.ACTION_GET_CONTENT); return true; });
-        menu.add("Compare themes").setOnMenuItemClickListener(item -> {
-            startActivity(new Intent(this, MainActivity.class)); return true;
+        menu.add(R.string.theme_title).setOnMenuItemClickListener(item -> {
+            boolean dark = prefs.getBoolean("dark", false);
+            new AlertDialog.Builder(this).setTitle(R.string.theme_title)
+                    .setSingleChoiceItems(R.array.themes, dark ? 1 : 0, (dialog, which) -> {
+                        dialog.dismiss();
+                        if (dark != (which == 1)) {
+                            prefs.edit().putBoolean("dark", which == 1).apply();
+                            recreate();
+                        }
+                    }).setNegativeButton(android.R.string.cancel, null).show();
+            return true;
         });
+        menu.add("System file picker").setOnMenuItemClickListener(item -> { pick(Intent.ACTION_OPEN_DOCUMENT); return true; });
+        menu.add("Other file picker").setOnMenuItemClickListener(item -> { pick(Intent.ACTION_GET_CONTENT); return true; });
         menu.add("Help").setOnMenuItemClickListener(item -> {
-            new AlertDialog.Builder(this).setTitle("Library")
-                    .setMessage("Import trusted files only. A private copy uses tablet storage. Long press a title to add a favorite or remove the copy.\n\nTap the edges to turn pages, swipe vertically to scroll and tap the center for controls.")
+            new AlertDialog.Builder(this).setTitle("Library").setMessage(R.string.help_text)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return true;
+        });
+        menu.add("About").setOnMenuItemClickListener(item -> {
+            new AlertDialog.Builder(this).setTitle(R.string.about_title)
+                    .setIcon(android.R.drawable.ic_dialog_info)
+                    .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
                     .setPositiveButton(android.R.string.ok, null).show();
             return true;
         });
@@ -143,10 +161,14 @@ public final class LibraryActivity extends Activity {
             File copy = null;
             try {
                 String name = uri.getLastPathSegment();
-                try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null,null,null)) {
-                    if (c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
+                if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+                    try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null,null,null)) {
+                        if (c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
+                    }
+                } else if (!ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
+                    throw new IOException("Choose a local file.");
                 }
-                if (name == null || !name.toLowerCase(Locale.US).matches(".+\\.(epub|pdf|cbz|cbr)"))
+                if (!BookFiles.supported(name))
                     throw new IOException("Choose an EPUB, PDF, CBZ or CBR file.");
                 String id = UUID.randomUUID() + name.substring(name.lastIndexOf('.')).toLowerCase(Locale.US);
                 copy = getFileStreamPath(id);
